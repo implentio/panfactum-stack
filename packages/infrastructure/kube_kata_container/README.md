@@ -35,7 +35,7 @@ The RuntimeClass adds the node selector and toleration, so the pod spec needs ne
 1. Karpenter launches a nested-virt instance with three startup taints: cilium, linkerd, and `katacontainers.io/kata-runtime`.
 2. The `userData` loads `kvm_intel`, so `/dev/kvm` exists.
 3. kata-deploy installs the runtime and labels the node `katacontainers.io/kata-runtime=true`, then removes its startup taint.
-4. The RuntimeClass selects that label, so Kata pods only land on nodes where the runtime is installed.
+4. The RuntimeClass selects `implentio.com/kata=true` so Karpenter scales `NodePool/kata` on demand, while the `katacontainers.io/kata-runtime` startup taint prevents Kata pods from landing before `kata-deploy` finishes.
 
 ## Constraints
 

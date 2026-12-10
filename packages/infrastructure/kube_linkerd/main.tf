@@ -67,6 +67,17 @@ module "util_cni" {
       effect   = "NoExecute"
       key      = "node.kubernetes.io/not-ready"
       operator = "Exists"
+    },
+    // Required so linkerd-cni runs on Kata nodes and removes panfactum.com/linkerd-not-ready
+    {
+      effect   = "NoSchedule"
+      key      = "implentio.com/kata"
+      operator = "Exists"
+    },
+    {
+      effect   = "NoSchedule"
+      key      = "katacontainers.io/kata-runtime"
+      operator = "Exists"
     }
   ]
 }
