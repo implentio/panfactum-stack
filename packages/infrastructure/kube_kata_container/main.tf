@@ -238,7 +238,8 @@ resource "kubectl_manifest" "runtime_class" {
       }
     }
     scheduling = {
-      nodeSelector = { (local.kata_startup_taint.key) = "true" }
+      // Select the NodePool label so Karpenter scales from 0->1 and 1->N; kata_startup_taint gates scheduling until kata-deploy completes.
+      nodeSelector = { (local.kata_taint.key) = "true" }
       tolerations = [
         { key = local.kata_taint.key, operator = "Exists", effect = "NoSchedule" },
       ]

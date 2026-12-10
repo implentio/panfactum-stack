@@ -260,6 +260,18 @@ resource "helm_release" "cilium" {
             effect   = module.constants.linkerd_taint.effect
           },
 
+          // Required so Cilium initializes CNI on Kata nodes during bootstrap and steady state
+          {
+            key      = "implentio.com/kata"
+            operator = "Exists"
+            effect   = "NoSchedule"
+          },
+          {
+            key      = "katacontainers.io/kata-runtime"
+            operator = "Exists"
+            effect   = "NoSchedule"
+          },
+
           // This is required b/c otherwise networking will break during node shutdown
           {
             key      = "karpenter.sh/disruption"
