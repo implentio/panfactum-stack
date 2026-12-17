@@ -963,7 +963,7 @@
           "datasource": {
             "uid": "$datasource"
           },
-          "expr": "sum(container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", container!=\"\"}) by (namespace)",
+          "expr": "sum((max by (cluster, namespace, pod, container) (container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", container!=\"\", container!=\"POD\"})\n  or on (cluster, namespace, pod) label_replace(max by (cluster, namespace, pod) (container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", namespace=~\"opsforce-.+\", pod=~\"browser-[a-z0-9]+-[a-z0-9]+\", container=\"\", image=\"\", id=~\".+[.]slice\"}), \"container\", \"browser\", \"pod\", \".+\"))) by (namespace)",
           "format": "time_series",
           "legendFormat": "{{namespace}}",
           "refId": "A"
@@ -1234,7 +1234,7 @@
           "datasource": {
             "uid": "$datasource"
           },
-          "expr": "sum(container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", container!=\"\"}) by (namespace)",
+          "expr": "sum((max by (cluster, namespace, pod, container) (container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", container!=\"\", container!=\"POD\"})\n  or on (cluster, namespace, pod) label_replace(max by (cluster, namespace, pod) (container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", namespace=~\"opsforce-.+\", pod=~\"browser-[a-z0-9]+-[a-z0-9]+\", container=\"\", image=\"\", id=~\".+[.]slice\"}), \"container\", \"browser\", \"pod\", \".+\"))) by (namespace)",
           "format": "table",
           "instant": true,
           "legendFormat": "",
@@ -1254,7 +1254,7 @@
           "datasource": {
             "uid": "$datasource"
           },
-          "expr": "sum(container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", container!=\"\"}) by (namespace) / sum(namespace_memory:kube_pod_container_resource_requests:sum{cluster=\"$cluster\"}) by (namespace)",
+          "expr": "sum((max by (cluster, namespace, pod, container) (container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", container!=\"\", container!=\"POD\"})\n  or on (cluster, namespace, pod) label_replace(max by (cluster, namespace, pod) (container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", namespace=~\"opsforce-.+\", pod=~\"browser-[a-z0-9]+-[a-z0-9]+\", container=\"\", image=\"\", id=~\".+[.]slice\"}), \"container\", \"browser\", \"pod\", \".+\"))) by (namespace) / sum(namespace_memory:kube_pod_container_resource_requests:sum{cluster=\"$cluster\"}) by (namespace)",
           "format": "table",
           "instant": true,
           "legendFormat": "",
@@ -1274,7 +1274,7 @@
           "datasource": {
             "uid": "$datasource"
           },
-          "expr": "sum(container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", container!=\"\"}) by (namespace) / sum(namespace_memory:kube_pod_container_resource_limits:sum{cluster=\"$cluster\"}) by (namespace)",
+          "expr": "sum((max by (cluster, namespace, pod, container) (container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", container!=\"\", container!=\"POD\"})\n  or on (cluster, namespace, pod) label_replace(max by (cluster, namespace, pod) (container_memory_rss{job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", cluster=\"$cluster\", namespace=~\"opsforce-.+\", pod=~\"browser-[a-z0-9]+-[a-z0-9]+\", container=\"\", image=\"\", id=~\".+[.]slice\"}), \"container\", \"browser\", \"pod\", \".+\"))) by (namespace) / sum(namespace_memory:kube_pod_container_resource_limits:sum{cluster=\"$cluster\"}) by (namespace)",
           "format": "table",
           "instant": true,
           "legendFormat": "",
