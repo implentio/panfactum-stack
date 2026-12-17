@@ -260,10 +260,10 @@ resource "helm_release" "loki" {
   atomic          = var.wait
   cleanup_on_fail = var.wait
   wait            = var.wait
-  force_update    = true
+  force_update    = false
   wait_for_jobs   = true
   max_history     = 5
-  timeout         = 60 * 10
+  timeout         = 60 * 30
 
   values = [
     yamlencode({

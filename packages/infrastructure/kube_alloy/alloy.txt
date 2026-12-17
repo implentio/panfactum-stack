@@ -15,6 +15,11 @@ discovery.kubernetes "pods" {
 discovery.relabel "pod_logs" {
   targets = discovery.kubernetes.pods.targets
   rule {
+    source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_container_name"]
+    regex         = "opsforce-.+;(browser|sandbox)"
+    action        = "drop"
+  }
+  rule {
     source_labels = ["__meta_kubernetes_namespace"]
     target_label  = "namespace"
   }
@@ -89,6 +94,28 @@ loki.process "pod_logs" {
     source = "content"
     expressions = {
       level = "",
+    }
+  }
+
+  stage.match {
+    selector = "{namespace=~\"opsforce-.+\", container=\"cell\"}"
+    stage.json {
+      source      = "content"
+      expressions = { kata_source = "source == 'browser' && 'browser' || `null`" }
+    }
+    stage.labels {
+      values = { kata_source = "" }
+    }
+  }
+
+  stage.match {
+    selector = "{namespace=~\"opsforce-.+\", container=\"workspace\"}"
+    stage.json {
+      source      = "content"
+      expressions = { kata_source = "source == 'sandbox' && 'sandbox' || `null`" }
+    }
+    stage.labels {
+      values = { kata_source = "" }
     }
   }
 

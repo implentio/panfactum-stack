@@ -24,8 +24,20 @@ terraform {
 }
 
 locals {
-  name      = "alloy"
-  namespace = module.namespace.namespace
+  name           = "alloy"
+  namespace      = module.namespace.namespace
+  positions_path = "/var/lib/alloy"
+  positions_mount = {
+    name      = "positions"
+    mountPath = local.positions_path
+  }
+  single_writer_update = {
+    type = "RollingUpdate"
+    rollingUpdate = {
+      maxUnavailable = 1
+      maxSurge       = 0
+    }
+  }
 }
 
 data "pf_kube_labels" "labels" {
@@ -82,7 +94,7 @@ resource "helm_release" "alloy" {
   atomic          = var.wait
   cleanup_on_fail = var.wait
   wait            = var.wait
-  force_update    = true
+  force_update    = false
   wait_for_jobs   = true
   max_history     = 5
 
@@ -93,6 +105,7 @@ resource "helm_release" "alloy" {
         create = false
       }
       alloy = {
+        storagePath = local.positions_path
         clustering = {
           enabled = false
         }
@@ -103,6 +116,7 @@ resource "helm_release" "alloy" {
         }
         mounts = {
           varlog = true
+          extra  = [local.positions_mount]
         }
         resources = {
           requests = {
@@ -119,12 +133,16 @@ resource "helm_release" "alloy" {
         tolerations       = module.util.tolerations
         priorityClassName = "system-node-critical"
         podLabels         = module.util.labels
-        updateStrategy = {
-          rollingUpdate = {
-            maxUnavailable = "34%"
-            maxSurge       = 0
-          }
+        volumes = {
+          extra = [{
+            name = "positions"
+            hostPath = {
+              path = local.positions_path
+              type = "DirectoryOrCreate"
+            }
+          }]
         }
+        updateStrategy = local.single_writer_update
       }
       configReloader = {
         resources = {
@@ -144,7 +162,7 @@ resource "helm_release" "alloy" {
     })
   ]
 
-  timeout = 300
+  timeout = 1800
 }
 
 /***************************************
@@ -173,6 +191,28 @@ resource "kubernetes_config_map" "alloy_events" {
   }
 }
 
+resource "kubernetes_persistent_volume_claim_v1" "event_positions" {
+  wait_until_bound = false
+
+  metadata {
+    name      = "alloy-events-positions"
+    namespace = local.namespace
+    labels    = module.util_events.labels
+  }
+
+  spec {
+    access_modes       = ["ReadWriteOncePod"]
+    storage_class_name = "ebs-standard-retained"
+    resources {
+      requests = { storage = "1Gi" }
+    }
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 // loki.source.kubernetes_events does not support clustering, so a single replica
 // avoids every DaemonSet pod shipping a duplicate of each event
 resource "helm_release" "alloy_events" {
@@ -185,7 +225,7 @@ resource "helm_release" "alloy_events" {
   atomic          = var.wait
   cleanup_on_fail = var.wait
   wait            = var.wait
-  force_update    = true
+  force_update    = false
   wait_for_jobs   = true
   max_history     = 5
 
@@ -196,6 +236,10 @@ resource "helm_release" "alloy_events" {
         create = false
       }
       alloy = {
+        storagePath = local.positions_path
+        mounts = {
+          extra = [local.positions_mount]
+        }
         clustering = {
           enabled = false
         }
@@ -216,10 +260,19 @@ resource "helm_release" "alloy_events" {
         }
       }
       controller = {
-        type        = "deployment"
-        replicas    = 1
-        tolerations = module.util_events.tolerations
-        podLabels   = module.util_events.labels
+        type           = "deployment"
+        replicas       = 1
+        tolerations    = module.util_events.tolerations
+        podLabels      = module.util_events.labels
+        updateStrategy = local.single_writer_update
+        volumes = {
+          extra = [{
+            name = "positions"
+            persistentVolumeClaim = {
+              claimName = kubernetes_persistent_volume_claim_v1.event_positions.metadata[0].name
+            }
+          }]
+        }
       }
       configReloader = {
         resources = {
@@ -239,7 +292,7 @@ resource "helm_release" "alloy_events" {
     })
   ]
 
-  timeout = 300
+  timeout = 900
 }
 
 /***************************************
