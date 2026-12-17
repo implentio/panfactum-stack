@@ -154,7 +154,7 @@
         {
           "datasource": "$datasource",
           "editorMode": "code",
-          "expr": "sum(karpenter_nodepool_usage{nodepool=~\"$nodepool\", resource_type=\"cpu\"})",
+          "expr": "sum(karpenter_nodepools_usage{nodepool=~\"$nodepool\", resource_type=\"cpu\"})",
           "hide": false,
           "instant": false,
           "legendFormat": "NodePool Usage",
@@ -164,7 +164,7 @@
         {
           "datasource": "$datasource",
           "editorMode": "code",
-          "expr": "sum(karpenter_nodepool_limit{nodepool=~\"$nodepool\", resource_type=\"cpu\"})",
+          "expr": "sum(karpenter_nodepools_limit{nodepool=~\"$nodepool\", resource_type=\"cpu\"})",
           "hide": false,
           "instant": false,
           "legendFormat": "NodePool Limits",
@@ -177,7 +177,7 @@
     },
     {
       "datasource": "$datasource",
-      "description": "Specifies the percentage of resource limits that has been provisioned.",
+      "description": "Only pools with a positive configured limit contribute to this percentage. An empty panel means no selected pool reports a limit.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -228,7 +228,7 @@
           "datasource": "$datasource",
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum(karpenter_nodepool_usage{nodepool=~\"$nodepool\", resource_type=\"cpu\"}) / sum(karpenter_nodepool_limit{nodepool=~\"$nodepool\", resource_type=\"cpu\"})",
+          "expr": "sum(karpenter_nodepools_usage{nodepool=~\"$nodepool\", resource_type=\"cpu\"} and on (nodepool, resource_type) (karpenter_nodepools_limit{nodepool=~\"$nodepool\", resource_type=\"cpu\"} > 0)) / sum(karpenter_nodepools_limit{nodepool=~\"$nodepool\", resource_type=\"cpu\"} > 0)",
           "hide": false,
           "instant": false,
           "legendFormat": "__auto",
@@ -303,7 +303,7 @@
         {
           "datasource": "$datasource",
           "editorMode": "code",
-          "expr": "sum(karpenter_nodepool_usage{nodepool=~\"$nodepool\", resource_type=\"cpu\"})",
+          "expr": "sum(karpenter_nodepools_usage{nodepool=~\"$nodepool\", resource_type=\"cpu\"})",
           "hide": true,
           "instant": false,
           "range": true,
@@ -395,7 +395,7 @@
         {
           "datasource": "$datasource",
           "editorMode": "code",
-          "expr": "sum(karpenter_nodepool_usage{nodepool=~\"$nodepool\", resource_type=\"memory\"})",
+          "expr": "sum(karpenter_nodepools_usage{nodepool=~\"$nodepool\", resource_type=\"memory\"})",
           "hide": false,
           "instant": false,
           "legendFormat": "NodePool  Usage",
@@ -405,7 +405,7 @@
         {
           "datasource": "$datasource",
           "editorMode": "code",
-          "expr": "sum(karpenter_nodepool_limit{nodepool=~\"$nodepool\", resource_type=\"memory\"})",
+          "expr": "sum(karpenter_nodepools_limit{nodepool=~\"$nodepool\", resource_type=\"memory\"})",
           "hide": false,
           "instant": false,
           "legendFormat": "NodePool Limits",
@@ -418,7 +418,7 @@
     },
     {
       "datasource": "$datasource",
-      "description": "Specifies the percentage of resource limits that has been provisioned.",
+      "description": "Only pools with a positive configured limit contribute to this percentage. An empty panel means no selected pool reports a limit.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -469,7 +469,7 @@
           "datasource": "$datasource",
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum(karpenter_nodepool_usage{nodepool=~\"$nodepool\", resource_type=\"memory\"}) / sum(karpenter_nodepool_limit{nodepool=~\"$nodepool\", resource_type=\"memory\"})",
+          "expr": "sum(karpenter_nodepools_usage{nodepool=~\"$nodepool\", resource_type=\"memory\"} and on (nodepool, resource_type) (karpenter_nodepools_limit{nodepool=~\"$nodepool\", resource_type=\"memory\"} > 0)) / sum(karpenter_nodepools_limit{nodepool=~\"$nodepool\", resource_type=\"memory\"} > 0)",
           "hide": false,
           "instant": false,
           "legendFormat": "__auto",
@@ -547,7 +547,7 @@
           "datasource": "$datasource",
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum(karpenter_nodepool_usage{nodepool=~\"$nodepool\", resource_type=\"memory\"})",
+          "expr": "sum(karpenter_nodepools_usage{nodepool=~\"$nodepool\", resource_type=\"memory\"})",
           "hide": true,
           "instant": true,
           "range": false,
@@ -899,7 +899,7 @@
             {
               "datasource": "$datasource",
               "editorMode": "code",
-              "expr": "sum(karpenter_nodepool_limit{nodepool=~\"$nodepool\", resource_type=\"cpu\"})",
+              "expr": "sum(karpenter_nodepools_limit{nodepool=~\"$nodepool\", resource_type=\"cpu\"})",
               "hide": false,
               "instant": false,
               "legendFormat": "Allocatable Limits",
@@ -1057,7 +1057,7 @@
             {
               "datasource": "$datasource",
               "editorMode": "code",
-              "expr": "sum(karpenter_nodepool_limit{nodepool=~\"$nodepool\", resource_type=\"memory\"})",
+              "expr": "sum(karpenter_nodepools_limit{nodepool=~\"$nodepool\", resource_type=\"memory\"})",
               "hide": false,
               "instant": false,
               "legendFormat": "Allocatable Limits",
@@ -1927,7 +1927,7 @@
         "multi": false,
         "name": "nodepool",
         "options": [],
-        "query": "label_values(nodepool)",
+        "query": "label_values(karpenter_nodepools_usage, nodepool)",
         "refresh": 2,
         "regex": "",
         "tagValuesQuery": "",
