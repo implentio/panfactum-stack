@@ -311,3 +311,34 @@ variable "thanos_store_gateway_memory_mb" {
   default     = null
 }
 
+
+variable "monitoring_memory" {
+  description = "Template requests and VPA floors in MiB, including when the admission webhook fails open."
+  type = object({
+    prometheus_mib            = optional(number, 4096)
+    thanos_query_mib          = optional(number, 1000)
+    thanos_query_frontend_mib = optional(number, 1000)
+  })
+  default = {}
+
+  validation {
+    condition     = var.monitoring_memory.prometheus_mib >= 4096 && var.monitoring_memory.thanos_query_mib >= 1000 && var.monitoring_memory.thanos_query_frontend_mib >= 1000
+    error_message = "Use at least 4096 MiB for Prometheus and 1000 MiB per Thanos query container."
+  }
+}
+
+variable "reliability_alerts" {
+  description = "Opt in to Slack notifications for the supplied public Prometheus rules and explicitly named external alerts. The webhook is mounted from a Secret."
+  type = object({
+    slack_webhook_url = optional(string)
+    rules_yaml        = optional(string, "groups: []")
+    external_alerts   = optional(set(string), [])
+  })
+  default   = {}
+  sensitive = true
+
+  validation {
+    condition     = var.reliability_alerts.slack_webhook_url == null || can(regex("^https://hooks[.]slack[.]com/services/[^[:space:]]+$", var.reliability_alerts.slack_webhook_url))
+    error_message = "Provide an incoming Slack webhook."
+  }
+}
