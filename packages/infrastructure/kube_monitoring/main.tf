@@ -94,6 +94,13 @@ locals {
     }
   }
 
+  monitoring_resources = {
+    for name, mib in var.monitoring_memory : name => {
+      requests = { memory = "${mib}Mi" }
+      limits   = { memory = "${floor(mib * 1.3)}Mi" }
+    }
+  }
+
   thanos_store_gateway_index_config = {
     type = "REDIS"
     config = {
@@ -905,14 +912,7 @@ resource "helm_release" "prometheus_stack" {
           affinity                  = module.util_prometheus.affinity
           topologySpreadConstraints = module.util_prometheus.topology_spread_constraints
           priorityClassName         = module.constants.cluster_important_priority_class_name
-          resources = {
-            requests = {
-              memory = "1000Mi"
-            }
-            limits = {
-              memory = "1300Mi"
-            }
-          }
+          resources                 = local.monitoring_resources.prometheus_mib
 
           logLevel          = var.prometheus_log_level
           logFormat         = "json"
@@ -1002,12 +1002,16 @@ resource "helm_release" "prometheus_stack" {
       //////////////////////////////////////////////////////////
       // Alert Manager
       //////////////////////////////////////////////////////////
-      alertmanager = {
+      additionalPrometheusRulesMap = {
+        for name, rules in { reliability = local.reliability_rules } : name => rules if local.reliability_enabled
+      }
+      alertmanager = merge({
         enabled = true
         service = {
           labels = module.util_alertmanager.labels
         }
         alertmanagerSpec = {
+          secrets = kubernetes_secret.reliability_slack[*].metadata[0].name
           podMetadata = {
             labels = module.util_alertmanager.labels
           }
@@ -1034,7 +1038,7 @@ resource "helm_release" "prometheus_stack" {
           topologySpreadConstraints = module.util_alertmanager.topology_spread_constraints
           priorityClassName         = module.constants.cluster_important_priority_class_name
         }
-      }
+      }, local.reliability_enabled ? { config = local.reliability_config } : {})
 
       //////////////////////////////////////////////////////////
       // Grafana
@@ -1085,14 +1089,8 @@ resource "helm_release" "prometheus_stack" {
         }
         datasources = {
           "datasources.yaml" = {
-            apiVersion = 1
-            deleteDatasources = [
-              { name = "Prometheus" },
-              { name = "Prometheus2" },
-              { name = "Alertmanager" },
-              { name = "Thanos" },
-              { name = "Loki" }
-            ]
+            apiVersion        = 1
+            deleteDatasources = [{ name = "Prometheus2" }]
             datasources = [
               {
                 name   = "Prometheus"
@@ -1122,7 +1120,39 @@ resource "helm_release" "prometheus_stack" {
                 }
                 editable = false
                 orgId    = 1
-                version  = 2
+                version  = 3
+              },
+              {
+                name   = "Thanos history (5m, up to 90 days)"
+                uid    = "thanos-history-5m"
+                type   = "prometheus"
+                url    = "http://thanos-query-frontend.monitoring:9090/"
+                access = "proxy"
+                jsonData = {
+                  httpMethod            = "POST"
+                  timeInterval          = "5m"
+                  customQueryParameters = "max_source_resolution=5m"
+                  timeout               = 55
+                }
+                editable = false
+                orgId    = 1
+                version  = 1
+              },
+              {
+                name   = "Thanos history (1h, over 90 days)"
+                uid    = "thanos-history-1h"
+                type   = "prometheus"
+                url    = "http://thanos-query-frontend.monitoring:9090/"
+                access = "proxy"
+                jsonData = {
+                  httpMethod            = "POST"
+                  timeInterval          = "1h"
+                  customQueryParameters = "max_source_resolution=1h"
+                  timeout               = 55
+                }
+                editable = false
+                orgId    = 1
+                version  = 1
               },
               {
                 name   = "Alertmanager"
@@ -1228,8 +1258,11 @@ resource "helm_release" "prometheus_stack" {
 
         replicas = 2
         deploymentStrategy = {
-          type          = "Recreate"
-          rollingUpdate = null
+          type = "RollingUpdate"
+          rollingUpdate = {
+            maxUnavailable = 0
+            maxSurge       = 1
+          }
         }
         tolerations               = module.util_grafana.tolerations
         affinity                  = module.util_grafana.affinity
@@ -1416,7 +1449,7 @@ resource "helm_release" "thanos" {
         affinity                  = module.util_thanos_query.affinity
         tolerations               = module.util_thanos_query.tolerations
         schedulerName             = local.scheduler
-        resources                 = local.default_resources
+        resources                 = local.monitoring_resources.thanos_query_mib
 
         networkPolicy = {
           enabled = false
@@ -1475,7 +1508,7 @@ resource "helm_release" "thanos" {
         affinity                  = module.util_thanos_frontend.affinity
         tolerations               = module.util_thanos_frontend.tolerations
         schedulerName             = local.scheduler
-        resources                 = local.default_resources
+        resources                 = local.monitoring_resources.thanos_query_frontend_mib
 
         networkPolicy = {
           enabled = false
@@ -2189,12 +2222,16 @@ resource "kubectl_manifest" "vpa_prometheus" {
     }
     spec = {
       resourcePolicy = {
-        containerPolicies = [{
-          containerName = "thanos-sidecar"
-          minAllowed = {
-            memory = "150Mi"
+        containerPolicies = [
+          {
+            containerName = "prometheus"
+            minAllowed    = local.monitoring_resources.prometheus_mib.requests
+          },
+          {
+            containerName = "thanos-sidecar"
+            minAllowed    = { memory = "150Mi" }
           }
-        }]
+        ]
       }
       updatePolicy = {
         updateMode = "Auto"
@@ -2337,7 +2374,7 @@ resource "kubectl_manifest" "vpa_thanos_query_frontend" {
         containerPolicies = [{
           containerName = "query-frontend"
           minAllowed = {
-            memory = "1000Mi"
+            memory = local.monitoring_resources.thanos_query_frontend_mib.requests.memory
           }
         }]
       }
@@ -2375,7 +2412,7 @@ resource "kubectl_manifest" "vpa_thanos_query" {
         containerPolicies = [{
           containerName = "query"
           minAllowed = {
-            memory = "1000Mi"
+            memory = local.monitoring_resources.thanos_query_mib.requests.memory
           }
         }]
       }
