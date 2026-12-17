@@ -1114,10 +1114,9 @@ resource "helm_release" "prometheus_stack" {
                 access    = "proxy"
                 isDefault = true
                 jsonData = {
-                  httpMethod            = "POST"
-                  timeInterval          = "60s"
-                  customQueryParameters = "max_source_resolution=auto"
-                  timeout               = 55
+                  httpMethod   = "POST"
+                  timeInterval = "60s"
+                  timeout      = 55
                 }
                 editable = false
                 orgId    = 1
