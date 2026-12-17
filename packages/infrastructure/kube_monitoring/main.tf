@@ -1687,10 +1687,8 @@ resource "helm_release" "thanos" {
           groups = [{
             name = "metamonitoring"
             rules = [{
-              alert       = "PrometheusDown"
-              expr        = "absent(up{prometheus=\"monitoring/monitoring\"})"
-              for         = "5m"
-              annotations = { summary = "Thanos has no fresh targets from either monitoring scraper." }
+              alert = "PrometheusDown"
+              expr  = "absent(up{prometheus=\"monitoring/monitoring\"})"
             }]
           }]
         })

@@ -26,7 +26,7 @@ locals {
           api_url_file  = "/etc/alertmanager/secrets/${local.reliability_secret_name}/url"
           send_resolved = true
           title         = "[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} {{ .CommonLabels.namespace }}"
-          text          = "{{ range .Alerts }}{{ .Annotations.summary }}{{ with .Labels.pod }} Pod {{ . }}{{ end }}{{ with .Labels.container }} ({{ . }}){{ end }}\n{{ end }}"
+          text          = "{{ range .Alerts }}{{ or .Annotations.summary .Labels.alertname }}{{ with .Labels.pod }} Pod {{ . }}{{ end }}{{ with .Labels.container }} ({{ . }}){{ end }}\n{{ end }}"
         }]
       }
     ]
